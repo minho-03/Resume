@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이력서 상세 - 이력서 빌더</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="header-content">
+            <h1 th:text="${resume.title}">이력서 제목</h1>
+            <div class="header-nav">
+                <span th:text="${userName} + '님'">사용자</span>
+                <!-- 미리보기 버튼 -->
+                <a th:href="@{/resumes/{id}/preview(id=${resume.resumeId})}"
+                   class="btn btn-sm btn-info"
+                   target="_blank">
+                    👁️ 미리보기
+                </a>
+                <!-- PDF 다운로드 버튼 -->
+                <button class="btn btn-sm btn-success"
+                        th:onclick="|window.location.href='/api/pdf/resume/${resume.resumeId}'|">
+                    📄 PDF 다운로드
+                </button>
+                <a th:href="@{/resumes}" class="btn btn-sm">← 목록으로</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-sm btn-secondary">로그아웃</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="resume-detail-container">
+            <!-- 기본 정보 수정 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>📋 이력서 기본 정보</h2>
+                    <button class="btn btn-sm" onclick="toggleSection('basic-edit')">수정</button>
+                </div>
+
+                <div id="basic-view" class="section-content">
+                    <p><strong>제목:</strong> <span th:text="${resume.title}"></span></p>
+                    <p><strong>템플릿:</strong> <span th:text="${resume.templateType}"></span></p>
+                    <p><strong>공개여부:</strong> <span th:text="${resume.isPublic ? '공개' : '비공개'}"></span></p>
+                </div>
+
+                <div id="basic-edit" class="section-content" style="display: none;">
+                    <form id="updateBasicForm">
+                        <div class="form-group">
+                            <label for="title">제목</label>
+                            <input type="text" id="title" name="title" th:value="${resume.title}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="templateType">템플릿</label>
+                            <select id="templateType" name="templateType">
+                                <option value="MODERN" th:selected="${resume.templateType == 'MODERN'}">모던</option>
+                                <option value="CLASSIC" th:selected="${resume.templateType == 'CLASSIC'}">클래식</option>
+                                <option value="MINIMAL" th:selected="${resume.templateType == 'MINIMAL'}">미니멀</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="isPublic" name="isPublic" th:checked="${resume.isPublic}">
+                                이력서 공개
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" class="btn btn-secondary" onclick="toggleSection('basic-edit')">취소</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 개인 정보 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>👤 개인 정보</h2>
+                    <button class="btn btn-sm" onclick="toggleSection('info-edit')">
+                        <span th:text="${resume.basicInfo != null ? '수정' : '추가'}">추가</span>
+                    </button>
+                </div>
+
+                <div id="info-view" class="section-content" th:if="${resume.basicInfo != null}">
+                    <!-- 프로필 이미지 표시 -->
+                    <div th:if="${resume.basicInfo.profileImage != null}" style="text-align: center; margin-bottom: 20px;">
+                        <img th:src="${resume.basicInfo.profileImage}"
+                             alt="프로필 이미지"
+                             style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 3px solid #667eea;">
+                    </div>
+                    <p><strong>전화번호:</strong> <span th:text="${resume.basicInfo.phone}"></span></p>
+                    <p><strong>주소:</strong> <span th:text="${resume.basicInfo.address}"></span></p>
+                    <p><strong>자기소개:</strong></p>
+                    <p th:text="${resume.basicInfo.introduction}" style="white-space: pre-wrap;"></p>
+                </div>
+
+                <div id="info-view" class="section-content" th:if="${resume.basicInfo == null}">
+                    <p class="text-muted">개인 정보를 추가해주세요.</p>
+                </div>
+
+                <div id="info-edit" class="section-content" style="display: none;">
+                    <form id="saveInfoForm">
+                        <!-- 프로필 이미지 업로드 -->
+                        <div class="form-group">
+                            <label for="profileImageFile">프로필 이미지</label>
+                            <input type="file" id="profileImageFile" accept="image/*" onchange="previewImage(event)">
+                            <input type="hidden" id="profileImage" name="profileImage" th:value="${resume.basicInfo?.profileImage}">
+                            <div id="imagePreviewContainer" style="margin-top: 10px; text-align: center;">
+                                <img id="imagePreview"
+                                     th:if="${resume.basicInfo?.profileImage != null}"
+                                     th:src="${resume.basicInfo.profileImage}"
+                                     alt="미리보기"
+                                     style="max-width: 200px; max-height: 200px; border-radius: 10px; display: block; margin: 0 auto;">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">전화번호</label>
+                            <input type="tel" id="phone" name="phone"
+                                   th:value="${resume.basicInfo?.phone}"
+                                   placeholder="010-1234-5678">
+                        </div>
+                        <div class="form-group">
+                            <label for="address">주소</label>
+                            <input type="text" id="address" name="address"
+                                   th:value="${resume.basicInfo?.address}"
+                                   placeholder="서울시 강남구">
+                        </div>
+                        <div class="form-group">
+                            <label for="introduction">자기소개</label>
+                            <textarea id="introduction" name="introduction" rows="5"
+                                      th:text="${resume.basicInfo?.introduction}"
+                                      placeholder="자기소개를 입력하세요"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">저장</button>
+                        <button type="button" class="btn btn-secondary" onclick="toggleSection('info-edit')">취소</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 학력 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>🎓 학력</h2>
+                    <button class="btn btn-sm btn-primary" onclick="showAddEducation()">+ 추가</button>
+                </div>
+
+                <div class="section-content">
+                    <div th:if="${resume.educations == null or resume.educations.isEmpty()}" class="text-muted">
+                        <p>학력 정보를 추가해주세요.</p>
+                    </div>
+
+                    <div th:if="${resume.educations != null and !resume.educations.isEmpty()}">
+                        <div class="item-card" th:each="edu : ${resume.educations}">
+                            <div class="item-header">
+                                <h4 th:text="${edu.schoolName}">학교명</h4>
+                                <div>
+                                    <button class="btn btn-sm" th:onclick="'editEducation(' + ${edu.educationId} + ')'">수정</button>
+                                    <button class="btn btn-sm btn-danger" th:onclick="'deleteEducation(' + ${edu.educationId} + ')'">삭제</button>
+                                </div>
+                            </div>
+                            <p><strong>전공:</strong> <span th:text="${edu.major}">-</span></p>
+                            <p><strong>학위:</strong> <span th:text="${edu.degree}">-</span></p>
+                            <p><strong>기간:</strong>
+                                <span th:text="${edu.startDate != null ? #temporals.format(edu.startDate, 'yyyy.MM') : '-'}"></span>
+                                ~
+                                <span th:text="${edu.endDate != null ? #temporals.format(edu.endDate, 'yyyy.MM') : '-'}"></span>
+                            </p>
+                            <p><strong>상태:</strong> <span th:text="${edu.status}">-</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 학력 추가 폼 -->
+                <div id="add-education" class="section-content" style="display: none;">
+                    <h4>학력 추가</h4>
+                    <form id="addEducationForm">
+                        <div class="form-group">
+                            <label for="edu-schoolName">학교명 *</label>
+                            <input type="text" id="edu-schoolName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="edu-major">전공</label>
+                            <input type="text" id="edu-major">
+                        </div>
+                        <div class="form-group">
+                            <label for="edu-degree">학위</label>
+                            <input type="text" id="edu-degree" placeholder="예: 학사, 석사">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="edu-startDate">시작일</label>
+                                <input type="date" id="edu-startDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="edu-endDate">종료일</label>
+                                <input type="date" id="edu-endDate">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="edu-status">상태</label>
+                            <select id="edu-status">
+                                <option value="재학중">재학중</option>
+                                <option value="졸업">졸업</option>
+                                <option value="휴학">휴학</option>
+                                <option value="중퇴">중퇴</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddEducation()">취소</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 경력 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>💼 경력</h2>
+                    <button class="btn btn-sm btn-primary" onclick="showAddExperience()">+ 추가</button>
+                </div>
+
+                <div class="section-content">
+                    <div th:if="${resume.experiences == null or resume.experiences.isEmpty()}" class="text-muted">
+                        <p>경력 정보를 추가해주세요.</p>
+                    </div>
+
+                    <div th:if="${resume.experiences != null and !resume.experiences.isEmpty()}">
+                        <div class="item-card" th:each="exp : ${resume.experiences}">
+                            <div class="item-header">
+                                <h4 th:text="${exp.companyName}">회사명</h4>
+                                <div>
+                                    <button class="btn btn-sm" th:onclick="'editExperience(' + ${exp.experienceId} + ')'">수정</button>
+                                    <button class="btn btn-sm btn-danger" th:onclick="'deleteExperience(' + ${exp.experienceId} + ')'">삭제</button>
+                                </div>
+                            </div>
+                            <p><strong>직책:</strong> <span th:text="${exp.position}">-</span></p>
+                            <p><strong>부서:</strong> <span th:text="${exp.department}">-</span></p>
+                            <p><strong>기간:</strong>
+                                <span th:text="${exp.startDate != null ? #temporals.format(exp.startDate, 'yyyy.MM') : '-'}"></span>
+                                ~
+                                <span th:text="${exp.endDate != null ? #temporals.format(exp.endDate, 'yyyy.MM') : '재직중'}"></span>
+                            </p>
+                            <p><strong>업무 내용:</strong></p>
+                            <p th:text="${exp.description}" style="white-space: pre-wrap;">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 경력 추가 폼 -->
+                <div id="add-experience" class="section-content" style="display: none;">
+                    <h4>경력 추가</h4>
+                    <form id="addExperienceForm">
+                        <div class="form-group">
+                            <label for="exp-companyName">회사명 *</label>
+                            <input type="text" id="exp-companyName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="exp-position">직책</label>
+                            <input type="text" id="exp-position" placeholder="예: 주니어 개발자">
+                        </div>
+                        <div class="form-group">
+                            <label for="exp-department">부서</label>
+                            <input type="text" id="exp-department" placeholder="예: 개발팀">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="exp-startDate">시작일</label>
+                                <input type="date" id="exp-startDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="exp-endDate">종료일</label>
+                                <input type="date" id="exp-endDate">
+                                <small>재직중이면 비워두세요</small>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="exp-description">업무 내용</label>
+                            <textarea id="exp-description" rows="4" placeholder="담당했던 업무를 입력하세요"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddExperience()">취소</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 기술스택/자격증 -->
+            <section class="section">
+                <div class="section-header">
+                    <h2>🔧 기술스택 & 자격증</h2>
+                    <button class="btn btn-sm btn-primary" onclick="showAddSkill()">+ 추가</button>
+                </div>
+
+                <div class="section-content">
+                    <div th:if="${resume.skills == null or resume.skills.isEmpty()}" class="text-muted">
+                        <p>기술스택 또는 자격증을 추가해주세요.</p>
+                    </div>
+
+                    <div th:if="${resume.skills != null and !resume.skills.isEmpty()}" class="skills-grid">
+                        <div class="skill-card" th:each="skill : ${resume.skills}">
+                            <div class="skill-header">
+                                <strong th:text="${skill.skillName}">기술명</strong>
+                                <button class="btn-icon" th:onclick="'deleteSkill(' + ${skill.skillId} + ')'">&times;</button>
+                            </div>
+                            <span class="badge" th:text="${skill.skillType}">타입</span>
+                            <span class="badge badge-secondary" th:text="${skill.proficiency}">숙련도</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 기술스택 추가 폼 -->
+                <div id="add-skill" class="section-content" style="display: none;">
+                    <h4>기술스택/자격증 추가</h4>
+                    <form id="addSkillForm">
+                        <div class="form-group">
+                            <label for="skill-skillName">기술명/자격증명 *</label>
+                            <input type="text" id="skill-skillName" required placeholder="예: Java, 정보처리기사">
+                        </div>
+                        <div class="form-group">
+                            <label for="skill-skillType">유형</label>
+                            <select id="skill-skillType">
+                                <option value="프로그래밍">프로그래밍</option>
+                                <option value="프레임워크">프레임워크</option>
+                                <option value="데이터베이스">데이터베이스</option>
+                                <option value="자격증">자격증</option>
+                                <option value="언어">언어</option>
+                                <option value="기타">기타</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="skill-proficiency">숙련도</label>
+                            <select id="skill-proficiency">
+                                <option value="초급">초급</option>
+                                <option value="중급">중급</option>
+                                <option value="상급">상급</option>
+                                <option value="전문가">전문가</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">추가</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddSkill()">취소</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script th:inline="javascript">
+    const resumeId = [[${resume.resumeId}]];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const downloadBtn = document.getElementById('downloadPdfBtn');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+                window.location.href = `/api/pdf/resume/${resumeId}`;
+            });
+        }
+    });
+
+    // 섹션 토글
+    function toggleSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        section.style.display = section.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // 이력서 기본정보 수정
+    document.getElementById('updateBasicForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            title: document.getElementById('title').value,
+            templateType: document.getElementById('templateType').value,
+            isPublic: document.getElementById('isPublic').checked
+        };
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('수정 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+
+    // 개인정보 저장
+    document.getElementById('saveInfoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            phone: document.getElementById('phone').value,
+            address: document.getElementById('address').value,
+            introduction: document.getElementById('introduction').value
+        };
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/basic-info`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('저장 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+
+    // 학력 관련 함수
+    function showAddEducation() {
+        document.getElementById('add-education').style.display = 'block';
+    }
+
+    function hideAddEducation() {
+        document.getElementById('add-education').style.display = 'none';
+        document.getElementById('addEducationForm').reset();
+    }
+
+    document.getElementById('addEducationForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            schoolName: document.getElementById('edu-schoolName').value,
+            major: document.getElementById('edu-major').value,
+            degree: document.getElementById('edu-degree').value,
+            startDate: document.getElementById('edu-startDate').value || null,
+            endDate: document.getElementById('edu-endDate').value || null,
+            status: document.getElementById('edu-status').value
+        };
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/educations`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('추가 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+
+    async function deleteEducation(educationId) {
+        if (!confirm('이 학력 정보를 삭제하시겠습니까?')) return;
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/educations/${educationId}`, {
+                method: 'DELETE'
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('삭제 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    }
+
+    // 경력 관련 함수
+    function showAddExperience() {
+        document.getElementById('add-experience').style.display = 'block';
+    }
+
+    function hideAddExperience() {
+        document.getElementById('add-experience').style.display = 'none';
+        document.getElementById('addExperienceForm').reset();
+    }
+
+    document.getElementById('addExperienceForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            companyName: document.getElementById('exp-companyName').value,
+            position: document.getElementById('exp-position').value,
+            department: document.getElementById('exp-department').value,
+            startDate: document.getElementById('exp-startDate').value || null,
+            endDate: document.getElementById('exp-endDate').value || null,
+            description: document.getElementById('exp-description').value
+        };
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/experiences`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('추가 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+
+    async function deleteExperience(experienceId) {
+        if (!confirm('이 경력 정보를 삭제하시겠습니까?')) return;
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/experiences/${experienceId}`, {
+                method: 'DELETE'
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('삭제 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    }
+
+    // 기술스택 관련 함수
+    function showAddSkill() {
+        document.getElementById('add-skill').style.display = 'block';
+    }
+
+    function hideAddSkill() {
+        document.getElementById('add-skill').style.display = 'none';
+        document.getElementById('addSkillForm').reset();
+    }
+
+    document.getElementById('addSkillForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            skillName: document.getElementById('skill-skillName').value,
+            skillType: document.getElementById('skill-skillType').value,
+            proficiency: document.getElementById('skill-proficiency').value
+        };
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/skills`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('추가 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+
+    async function deleteSkill(skillId) {
+        if (!confirm('이 기술스택을 삭제하시겠습니까?')) return;
+
+        try {
+            const response = await fetch(`/api/resumes/${resumeId}/skills/${skillId}`, {
+                method: 'DELETE'
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('삭제 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    }
+    // 이미지 미리보기
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let preview = document.getElementById('imagePreview');
+            if (!preview) {
+                preview = document.createElement('img');
+                preview.id = 'imagePreview';
+                preview.style.maxWidth = '200px';
+                preview.style.maxHeight = '200px';
+                preview.style.borderRadius = '10px';
+                preview.style.display = 'block';
+                preview.style.margin = '0 auto';
+                document.getElementById('imagePreviewContainer').appendChild(preview);
+            }
+            preview.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// 개인정보 저장 (이미지 업로드 포함)
+document.getElementById('saveInfoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    let profileImageUrl = document.getElementById('profileImage').value;
+
+    // 새 이미지가 선택되었으면 먼저 업로드
+    const fileInput = document.getElementById('profileImageFile');
+    if (fileInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            const uploadResponse = await fetch('/api/files/upload/profile', {
+                method: 'POST',
+                body: formData
+            });
+
+            const uploadResult = await uploadResponse.json();
+
+            if (uploadResult.success) {
+                profileImageUrl = uploadResult.data.imageUrl;
+            } else {
+                alert('이미지 업로드 실패: ' + uploadResult.message);
+                return;
+            }
+        } catch (error) {
+            alert('이미지 업로드 중 오류가 발생했습니다.');
+            console.error(error);
+            return;
+        }
+    }
+
+    // 개인정보 저장
+    const data = {
+        phone: document.getElementById('phone').value,
+        address: document.getElementById('address').value,
+        introduction: document.getElementById('introduction').value,
+        profileImage: profileImageUrl
+    };
+
+    try {
+        const response = await fetch(`/api/resumes/${resumeId}/basic-info`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            alert(result.message);
+            location.reload();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('저장 중 오류가 발생했습니다.');
+        console.error(error);
+    }
+});
+</script>
+</body>
+</html>

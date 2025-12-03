@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>새 이력서 작성 - 이력서 빌더</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="header-content">
+            <h1>📝 새 이력서 작성</h1>
+            <div class="header-nav">
+                <a th:href="@{/resumes}" class="btn btn-sm">← 목록으로</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="form-container-wide">
+            <h2>이력서 기본 정보</h2>
+
+            <form id="createResumeForm">
+                <div class="form-group">
+                    <label for="title">이력서 제목 *</label>
+                    <input type="text" id="title" name="title" required
+                           placeholder="예: 2024년 신입 개발자 이력서">
+                </div>
+
+                <div class="form-group">
+                    <label for="templateType">템플릿 선택</label>
+                    <select id="templateType" name="templateType">
+                        <option value="MODERN">모던</option>
+                        <option value="CLASSIC">클래식</option>
+                        <option value="MINIMAL">미니멀</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="isPublic" name="isPublic">
+                        이력서 공개 (다른 사람도 볼 수 있습니다)
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">생성하기</button>
+                    <a th:href="@{/resumes}" class="btn btn-secondary">취소</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+<script>
+    document.getElementById('createResumeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value;
+        const templateType = document.getElementById('templateType').value;
+        const isPublic = document.getElementById('isPublic').checked;
+
+        try {
+            const response = await fetch('/api/resumes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ title, templateType, isPublic })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert(result.message);
+                window.location.href = `/resumes/${result.data.resumeId}`;
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('이력서 생성 중 오류가 발생했습니다.');
+            console.error(error);
+        }
+    });
+</script>
+</body>
+</html>

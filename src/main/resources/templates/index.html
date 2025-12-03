@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이력서 빌더</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="header-content">
+            <h1>📝 이력서 빌더</h1>
+            <div class="header-nav" th:if="${userName != null}">
+                <span th:text="${userName} + '님'">사용자</span>
+                <a th:href="@{/resumes}" class="btn btn-sm">내 이력서</a>
+                <!-- POST를 GET으로 변경하거나 JavaScript 사용 -->
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-sm btn-secondary">로그아웃</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h2>환영합니다!</h2>
+            <p>이력서 빌더로 멋진 이력서를 만들어보세요</p>
+
+            <div class="buttons" th:if="${userName == null}">
+                <a th:href="@{/login}" class="btn btn-primary">로그인</a>
+                <a th:href="@{/register}" class="btn btn-secondary">회원가입</a>
+            </div>
+
+            <div class="buttons" th:if="${userName != null}">
+                <a th:href="@{/resumes}" class="btn btn-primary">내 이력서 보기</a>
+                <a th:href="@{/resumes/create}" class="btn btn-secondary">새 이력서 작성</a>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature-card">
+                <h3>📄 다양한 템플릿</h3>
+                <p>여러 스타일의 이력서 템플릿 제공</p>
+            </div>
+            <div class="feature-card">
+                <h3>✏️ 쉬운 편집</h3>
+                <p>직관적인 인터페이스로 간편한 작성</p>
+            </div>
+            <div class="feature-card">
+                <h3>💾 자동 저장</h3>
+                <p>작성 내용이 자동으로 저장됩니다</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 이력서 빌더. All rights reserved.</p>
+    </footer>
+</div>
+</body>
+</html>
