@@ -24,8 +24,7 @@ spring:
       enabled: true
 
 # 파일 업로드 경로
-file:
-  upload-dir: uploads/profiles
+
 
 server:
   port: 8080

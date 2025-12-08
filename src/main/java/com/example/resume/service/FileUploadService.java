@@ -1,6 +1,5 @@
 package com.example.resume.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -9,19 +8,20 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Service
 public class FileUploadService {
 
-    @Value("${file.upload-dir:uploads/profiles}")
-    private String uploadDir;
+    private final String uploadDir = "uploads/profiles";
 
     public String uploadProfileImage(MultipartFile file) throws IOException {
         // 업로드 디렉토리가 없으면 생성
         File directory = new File(uploadDir);
         if (!directory.exists()) {
-            directory.mkdirs();
+            boolean created = directory.mkdirs();
+            System.out.println("디렉토리 생성: " + created + " - " + directory.getAbsolutePath());
         }
 
         // 파일 확장자 검증
@@ -37,9 +37,13 @@ public class FileUploadService {
 
         // 파일 저장
         Path filePath = Paths.get(uploadDir, uniqueFilename);
-        Files.copy(file.getInputStream(), filePath);
+        Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-        // 저장된 파일의 경로 반환
+        System.out.println("=== 파일 업로드 완료 ===");
+        System.out.println("파일명: " + uniqueFilename);
+        System.out.println("저장 경로: " + filePath.toAbsolutePath());
+
+        // 저장된 파일의 경로 반환 (웹에서 접근 가능한 경로)
         return "/uploads/profiles/" + uniqueFilename;
     }
 
@@ -52,6 +56,7 @@ public class FileUploadService {
             String filename = imageUrl.substring(imageUrl.lastIndexOf("/") + 1);
             Path filePath = Paths.get(uploadDir, filename);
             Files.deleteIfExists(filePath);
+            System.out.println("파일 삭제: " + filename);
         } catch (IOException e) {
             System.err.println("파일 삭제 실패: " + imageUrl);
         }
